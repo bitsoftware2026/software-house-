@@ -1,0 +1,49 @@
+# Software House Tech Stack Contract — Web 100% Node.js / TypeScript
+stack_metadata:
+  id: "web-node"
+  category: "web"
+  purity: "100% TypeScript / Node.js"
+  version: "2.1"
+
+core_layers:
+  language: "TypeScript 5+ (Strict Mode, zero 'any')"
+  runtime_or_engine: "Node.js 20+ (LTS)"
+  backend_or_logic_framework: "Next.js (App Router + Route Handlers)"
+  frontend_or_ui_framework: "React 18+ (Next.js App Router + Tailwind CSS + Zustand)"
+  storage_or_database: "PostgreSQL (Supabase — ACID, Outbox, pgvector, PostGIS, tsvector/GIN, particionamento)"
+  orm_or_persistence: "Prisma ORM + Prisma Migrate (expand-and-contract)"
+  schema_validator: "Zod (.strict())"
+  cache_and_queues: "Redis (Cache tenant-scoped, Rate Limit, Pub/Sub, Streams) + BullMQ (Workers, Timers SLA, DLQ)"
+
+execution_model:
+  async_io:
+    - "Node.js Event Loop (I/O não-bloqueante nativo)"
+    - "Prisma Client queries assíncronas (async/await via libuv) com connection pooling"
+    - "React Concurrent Features (Server Components, Transitions & Suspense)"
+    - "Zustand + fetch tipado com validação Zod no client"
+  parallel_cpu:
+    - "Node.js Worker Threads para tarefas CPU-bound isoladas"
+    - "Node.js Cluster Mode / réplicas stateless por núcleo de CPU"
+    - "PostgreSQL Query Parallelism (Parallel Sequential Scans & Workers)"
+    - "Web Workers no Browser para processamento pesado no cliente"
+  distributed_or_background:
+    - "Backbone Canônico PostgreSQL + Redis (ADR-004): zero brokers extras no MVP"
+    - "Transactional Outbox (PostgreSQL outbox_events) -> Relay Worker -> Redis Streams / BullMQ (CAP-06)"
+    - "BullMQ Workers autônomos em containers isolados com retry exponencial+jitter, timers SLA e DLQ (PAT-006/CAP-08)"
+    - "Redis Cache Cluster (chaves tenant:{tenant_id}:... com TTL), Rate Limiting distribuído e Circuit Breaker (ADR-004)"
+    - "PostgreSQL pgvector (RAG multi-tenant CAP-07), PostGIS/FTS (CAP-09) e Read Replicas/Materialized Views (CAP-10)"
+    - "Edge / CDN Caching para assets estáticos e páginas públicas"
+
+quality_and_ci_gates:
+  lint_cmd: "npm run lint"
+  typecheck_cmd: "npx tsc --noEmit"
+  test_cmd: "npm test -- --coverage"
+  coverage_min: 95
+  build_cmd: "npm run build"
+  sast_tool: "semgrep"
+
+security_defaults:
+  db_naming: "snake_case"
+  money_type: "BIGINT_CENTS | Prisma.Decimal"
+  secrets_source: "env_server_only (validação Zod fail-fast no boot; zero secrets em NEXT_PUBLIC_*)"
+  auth_storage: "ephemeral_memory_or_redis_bff (JWT <= 15m; proibido cookie de sessão permanente ou JWT/PII em localStorage/sessionStorage/IndexedDB)"

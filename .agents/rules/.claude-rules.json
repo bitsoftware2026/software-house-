@@ -1,0 +1,43 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "rules_version": "${RULES_VERSION}",
+    "scope": "software-house-governance",
+    "hierarchy_and_orchestration": {
+        "role_concurrency": "single_role_per_session",
+        "active_role": "${AGENT_ROLE}",
+        "allowed_roles": [
+            "${ROLE_ORCHESTRATOR}",
+            "${ROLE_FRONTEND}",
+            "${ROLE_BACKEND}",
+            "${ROLE_DEVOPS}"
+        ],
+        "cross_domain_policy": {
+            "allow_cross_domain_mutation": false,
+            "exception_requirement": "formal_record_in_${CONTEXT_FILE}"
+        }
+    },
+    "design_system_frontend": {
+        "architecture": "${DESIGN_METHODOLOGY}",
+        "hierarchy": {
+            "atoms": "Componentes base reutilizáveis (${UI_KIT_LIBRARY})",
+            "molecules": "Combinação de átomos atendendo regras de tela",
+            "organisms": "Seções compostas e módulos de visualização de negócio"
+        },
+        "reference_knowledge_base": "${KNOWLEDGE_BASE_PATH}/ui-ux-pro-max.md"
+    },
+    "security_and_data_backend": {
+        "row_level_security": {
+            "required": true,
+            "provider": "${DATABASE_MCP_NAME}"
+        },
+        "compliance": {
+            "data_sanitization": true,
+            "encryption_at_rest": true,
+            "standard": "${COMPLIANCE_STANDARD}"
+        }
+    },
+    "handoff_protocol": {
+        "mandatory_pre_close_action": "update_${CONTEXT_FILE}",
+        "execution_sync_pattern": "cat <<EOF > ${CONTEXT_FILE}"
+    }
+}

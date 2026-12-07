@@ -1,0 +1,28 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "snapshot_timestamp": "${TIMESTAMP_ISO}",
+    "current_status": {
+        "phase": "${PHASE_IDENTIFIER}",
+        "sprint_hackathon": "${SPRINT_TAG}"
+    },
+    "completed_deliveries": [
+        {
+            "scope": "${LAST_DELIVERY_SCOPE}",
+            "tool": "${LAST_DELIVERY_TOOL}",
+            "detail": "${LAST_DELIVERY_SUMMARY}"
+        }
+    ],
+    "environment_snapshot": {
+        "api_base": "${API_BASE_URL}",
+        "active_endpoints": [
+            "${REGISTERED_ENDPOINT_PATH}"
+        ]
+    },
+    "next_instruction_set": {
+        "target_agent": "${NEXT_AGENT_ROLE}",
+        "action": "${NEXT_ACTION_NAME}",
+        "endpoint": "${TARGET_ENDPOINT}",
+        "ui_standard": "${UI_FRAMEWORK_NAME}",
+        "deliverable": "${DELIVERABLE_SPEC}"
+    }
+}

@@ -1,0 +1,106 @@
+{
+    "title": "AgentHandoffContract",
+    "type": "object",
+    "required": [
+        "timestamp",
+        "source_agent",
+        "target_agent",
+        "phase",
+        "artifacts",
+        "next_instructions"
+    ],
+    "properties": {
+        "timestamp": {
+            "type": "string",
+            "format": "date-time"
+        },
+        "source_agent": {
+            "type": "string",
+            "enum": [
+                "ProductManager",
+                "ProductOwner",
+                "tech-lead",
+                "orchestrator",
+                "frontend",
+                "backend",
+                "devops",
+                "growth"
+            ]
+        },
+        "target_agent": {
+            "type": "string",
+            "enum": [
+                "ProductManager",
+                "ProductOwner",
+                "tech-lead",
+                "orchestrator",
+                "frontend",
+                "backend",
+                "devops",
+                "growth"
+            ]
+        },
+        "phase": {
+            "type": "string"
+        },
+        "artifacts": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "path",
+                    "action"
+                ],
+                "properties": {
+                    "path": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "created",
+                            "modified",
+                            "deleted"
+                        ]
+                    }
+                }
+            }
+        },
+        "environment": {
+            "type": "object",
+            "properties": {
+                "active_routes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "database_migrated": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "next_instructions": {
+            "type": "object",
+            "required": [
+                "task",
+                "target_boundary",
+                "acceptance_criteria"
+            ],
+            "properties": {
+                "task": {
+                    "type": "string"
+                },
+                "target_boundary": {
+                    "type": "string"
+                },
+                "acceptance_criteria": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        }
+    }
+}

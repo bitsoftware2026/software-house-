@@ -1,0 +1,45 @@
+# Software House Tech Stack Contract — Web 100% Python
+stack_metadata:
+  id: "web-python"
+  category: "web"
+  purity: "100% Python"
+  version: "2.1"
+
+core_layers:
+  language: "Python 3.12+ (Strict Type Hints)"
+  runtime_or_engine: "Uvicorn"
+  backend_or_logic_framework: "FastAPI"
+  frontend_or_ui_framework: "Streamlit (Multi-Page / Session State)"
+  storage_or_database: "PostgreSQL (Supabase — ACID, Outbox, pgvector, PostGIS, tsvector/GIN, particionamento)"
+  orm_or_persistence: "SQLAlchemy 2.0 Async + Alembic Migrations (expand-and-contract)"
+  schema_validator: "Pydantic v2 (ConfigDict(extra='forbid'))"
+  cache_and_queues: "Redis (Cache tenant-scoped, Rate Limit, Pub/Sub, Streams) + ARQ / Celery (Workers, Timers SLA, DLQ)"
+
+execution_model:
+  async_io:
+    - "Python asyncio Event Loop (I/O não-bloqueante nativo no FastAPI)"
+    - "SQLAlchemy AsyncSession + driver asyncpg para queries não-bloqueantes com pool gerenciado"
+    - "httpx.AsyncClient para chamadas externas (LLMs, gateways, webhooks) com timeout explícito e circuit breaker (ADR-004)"
+  parallel_cpu:
+    - "ProcessPoolExecutor / Gunicorn multi-worker por núcleo de CPU para tarefas CPU-bound"
+    - "PostgreSQL Query Parallelism (Parallel Sequential Scans & Workers)"
+  distributed_or_background:
+    - "Backbone Canônico PostgreSQL + Redis (ADR-004): zero brokers extras no MVP"
+    - "Transactional Outbox (PostgreSQL outbox_events) -> Relay Worker -> Redis Streams / ARQ (CAP-06)"
+    - "Workers assíncronos Python (ARQ / Celery) em containers isolados com retry exponencial+jitter, timers SLA e DLQ (PAT-006/CAP-08)"
+    - "Redis Cache Cluster (chaves tenant:{tenant_id}:... com TTL), Rate Limiting distribuído e Circuit Breaker (ADR-004)"
+    - "PostgreSQL pgvector (RAG multi-tenant CAP-07), PostGIS/FTS (CAP-09) e Read Replicas/Materialized Views (CAP-10)"
+
+quality_and_ci_gates:
+  lint_cmd: "ruff check ."
+  typecheck_cmd: "mypy src/ backend/"
+  test_cmd: "pytest --cov=backend --cov-fail-under=95"
+  coverage_min: 95
+  build_cmd: "docker build --target production ."
+  sast_tool: "semgrep"
+
+security_defaults:
+  db_naming: "snake_case"
+  money_type: "BIGINT_CENTS | Decimal (decimal.Decimal)"
+  secrets_source: "env_server_only (pydantic-settings fail-fast no startup)"
+  auth_storage: "ephemeral_memory_or_redis_bff (JWT <= 15m; proibido cookie de sessão permanente ou JWT/PII em storage persistente no cliente)"

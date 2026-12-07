@@ -1,0 +1,12 @@
+"input-output": {
+    "input": {
+        "production_type": "artigo",
+        "target_niche": "software",
+        "summary_and_script": "Sumário: 1. Concorrência Assíncrona. Roteiro: Comparar Event Loop com Threads nativas em I/O Bound.",
+        "revision_count": 0
+    },
+    "output": {
+        "internal_reasoning": "A arquitetura de Event Loop gerencia operações I/O intensivas sem overhead de context switching de threads do SO. A progressão do rascunho abordará o modelo não-bloqueante versus thread pools...",
+        "raw_draft": "# 1. Modelagem de Concorrência Assíncrona\n\nEm cargas orientadas a I/O Bound, o escalonamento via multiplexação de I/O..."
+    }
+}

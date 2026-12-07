@@ -1,0 +1,44 @@
+# Software House Tech Stack Contract — Mobile 100% React Native / TypeScript
+stack_metadata:
+  id: "mobile-react-native"
+  category: "mobile"
+  purity: "100% TypeScript / React Native (Expo)"
+  version: "2.0"
+
+core_layers:
+  language: "TypeScript 5+ (Strict Mode, zero 'any')"
+  runtime_or_engine: "React Native (New Architecture: Hermes + Fabric + TurboModules) via Expo"
+  backend_or_logic_framework: "Expo Router + Services Layer (consumo de APIs REST/WebSocket)"
+  frontend_or_ui_framework: "React Native + NativeWind + Zustand"
+  storage_or_database: "SQLite / WatermelonDB (Offline-First) + MMKV (KV rápido)"
+  orm_or_persistence: "WatermelonDB / Drizzle Expo SQLite"
+  schema_validator: "Zod (.strict())"
+  cache_and_queues: "TanStack Query + Expo TaskManager (Background Sync)"
+
+execution_model:
+  async_io:
+    - "Chamadas HTTP/WebSocket assíncronas com timeout e cancelamento (AbortController)"
+    - "Leitura e escrita assíncrona em SQLite / WatermelonDB e MMKV"
+    - "Carregamento e cache assíncrono de mídias (expo-image)"
+  parallel_cpu:
+    - "Fabric Render Thread dedicada para UI 60/120fps sem travar a JS Thread"
+    - "React Native Worklets (Reanimated) para animações e gestos nativos fora da JS Thread"
+    - "TurboModules nativos para criptografia local, biometria e compressão de mídia"
+  distributed_or_background:
+    - "Sincronização bidirecional Offline-First com resolução de conflitos e idempotency keys"
+    - "Push Notifications silenciosas e alertas via Expo Push / FCM / APNs"
+    - "Agendamento tolerante a falhas via Expo BackgroundFetch / TaskManager"
+
+quality_and_ci_gates:
+  lint_cmd: "npm run lint"
+  typecheck_cmd: "npx tsc --noEmit"
+  test_cmd: "npm test -- --coverage"
+  coverage_min: 95
+  build_cmd: "npx expo export"
+  sast_tool: "semgrep"
+
+security_defaults:
+  db_naming: "snake_case"
+  money_type: "BIGINT_CENTS"
+  secrets_source: "env_server_only (zero API secrets no bundle mobile; chamadas sensíveis via BFF)"
+  auth_storage: "secure_keystore (expo-secure-store: iOS Keychain / Android Keystore; proibido AsyncStorage para tokens)"

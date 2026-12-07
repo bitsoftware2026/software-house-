@@ -1,0 +1,42 @@
+# Software House Tech Stack Contract — Jogo 100% Godot 4 / GDScript
+stack_metadata:
+  id: "jogo-godot"
+  category: "jogo"
+  purity: "100% GDScript / Godot 4.x"
+  version: "2.0"
+
+core_layers:
+  language: "GDScript 2.0 (Static Typing obrigatório em variáveis e retornos)"
+  runtime_or_engine: "Godot Engine 4.x (Forward+ / Compatibility Renderer)"
+  backend_or_logic_framework: "Godot Scene Tree + Autoload Singletons + State Machines"
+  frontend_or_ui_framework: "Godot Control Nodes + Theme Resources"
+  storage_or_database: "Save Local Estruturado (JSON/ConfigFile cifrado) + Cloud Save via REST opcional"
+  orm_or_persistence: "Godot Resource (.tres/.res) & SaveManager serializado"
+  schema_validator: "Validador tipado GDScript (strict dictionary schema + versionamento de save)"
+  cache_and_queues: "ResourceLoader Threaded Cache + EventBus (Signals tipados)"
+
+execution_model:
+  async_io:
+    - "ResourceLoader.load_threaded_request() para carregamento de cenas/assets sem travar FPS"
+    - "HTTPRequest assíncrono para leaderboards, telemetria e cloud save"
+    - "Signals tipados (EventBus) desacoplando lógica de gameplay da interface"
+  parallel_cpu:
+    - "WorkerThreadPool nativo do Godot para geração procedural, pathfinding e IA pesada"
+    - "Physics Server e Rendering Server em threads dedicadas do motor"
+  distributed_or_background:
+    - "Godot High-Level Multiplayer API (ENet / WebRTC) com autoridade server-side (anti-cheat)"
+    - "Exportação multiplataforma padronizada (Linux, Windows, Android, WebAssembly)"
+
+quality_and_ci_gates:
+  lint_cmd: "gdlint src/"
+  typecheck_cmd: "godot --headless --check-only --quit"
+  test_cmd: "godot --headless -s addons/gut/gut_cmdln.gd -gexit"
+  coverage_min: 95
+  build_cmd: "godot --headless --export-release 'Web' build/index.html"
+  sast_tool: "semgrep"
+
+security_defaults:
+  db_naming: "snake_case"
+  money_type: "BIGINT_CENTS (economia/IAP sempre validada server-side)"
+  secrets_source: "env_server_only (zero chaves secretas embutidas no .pck/binário do cliente)"
+  auth_storage: "secure_session_token (validação autoritativa no servidor para compras/ranking)"

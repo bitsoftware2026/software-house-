@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "${VCS_SERVER_NAME}": {
+      "command": "${VCS_COMMAND}",
+      "env": {
+        "${VCS_TOKEN_VAR}": "${VCS_TOKEN}"
+      }
+    },
+    "${DATABASE_SERVER_NAME}": {
+      "command": "${DB_COMMAND}",
+      "args": [
+        "-y",
+        "${DB_PACKAGE}"
+      ],
+      "env": {
+        "${DB_URL_VAR}": "${DB_URL}",
+        "${DB_KEY_VAR}": "${DB_KEY}"
+      }
+    },
+    "sentry": {
+      "url": "https://mcp.sentry.dev/mcp"
+    },
+    "${MEMORY_SERVER_NAME}": {
+      "command": "${MEM_COMMAND}",
+      "args": [
+        "-y",
+        "${MEM_PACKAGE}"
+      ],
+      "env": {
+        "STORAGE_PATH": "${MEMORY_STORAGE_PATH}"
+      }
+    }
+  }
+}

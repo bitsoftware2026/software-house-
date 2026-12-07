@@ -1,0 +1,47 @@
+   "formato_saida": {
+        "#Formato de Saída (Pydantic Schema)": {
+            "type": "object",
+            "properties": {
+                "internal_reasoning": {
+                    "type": "string",
+                    "description": "Cadeia de pensamento lógico detalhado da elaboração técnica."
+                },
+                "raw_draft": {
+                    "type": "string",
+                    "description": "Texto completo redigido em Markdown estruturado."
+                },
+                "key_theses": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Lista de teses e premissas centrais abordadas."
+                }
+            },
+            "required": [
+                "internal_reasoning",
+                "raw_draft",
+                "key_theses"
+            ]
+        }
+    }"string",
+                    "description": "Cadeia de pensamento lógico detalhado da elaboração técnica."
+                },
+                "raw_draft": {
+                    "type": "string",
+                    "description": "Texto completo redigido em Markdown estruturado."
+                },
+                "key_theses": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Lista de teses e premissas centrais abordadas."
+                }
+            },
+            "required": [
+                "internal_reasoning",
+                "raw_draft",
+                "key_theses"
+            ]
+        }
