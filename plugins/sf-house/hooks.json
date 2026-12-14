@@ -1,0 +1,39 @@
+{
+  "sh-pre-tool-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./scripts/hooks/pre_tool_guard.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "sh-post-write-check": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./scripts/hooks/post_write_check.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "sh-stop-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/hooks/stop_gate.py",
+        "timeout": 25
+      }
+    ]
+  }
+}

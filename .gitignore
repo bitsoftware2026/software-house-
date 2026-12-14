@@ -4,3 +4,16 @@
 .env.*.local
 **/.sh-runs/
 node_modules/
+.vscode/
+dist/
+
+# Python bytecode & test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Control Plane runtime logs
+control-plane/audit/audit_log.jsonl
+control-plane/audit/traces.jsonl
+
+

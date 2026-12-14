@@ -1,0 +1,117 @@
+name: Landpages Golden CI & Control Plane Gates
+
+on:
+  pull_request:
+    paths:
+      - "projects/landpages/**"
+      - "control-plane/**"
+      - "evals/**"
+      - ".agents/**"
+      - ".github/workflows/landpages-ci.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "projects/landpages/**"
+      - "control-plane/**"
+      - "evals/**"
+
+permissions:
+  contents: read
+
+jobs:
+  control-plane-and-evals:
+    name: Control Plane (c1, v1, f1, f2, v2) & Eval Suite (e1..e4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: python3 -m pip install --no-cache-dir pyyaml
+
+      - name: Run Control Plane unit tests
+        run: python3 -m unittest -v control-plane/validators/test_validators.py
+
+      - name: Run pre-production hard blockers (c1, v1, f1, f2, v2)
+        run: python3 control-plane/validators/run_preprod_gates.py --agents-dir .agents
+
+      - name: Validate House Eval Suite datasets (e1, e2, e3)
+        run: python3 control-plane/validators/check_eval_datasets.py --evals-dir evals/software-house
+
+  landpages-matrix:
+    name: Niche CI (${{ matrix.niche }})
+    needs: control-plane-and-evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        niche:
+          - accountech
+          - comtech
+          - criatech
+          - customer
+          - edutech
+          - fintech
+          - healttech
+          - legaltech
+          - martech
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: python3 -m pip install --no-cache-dir pyyaml
+
+      - name: Install Node dependencies
+        working-directory: projects/landpages/${{ matrix.niche }}
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Lint
+        working-directory: projects/landpages/${{ matrix.niche }}
+        run: npm run lint
+
+      - name: Typecheck
+        working-directory: projects/landpages/${{ matrix.niche }}
+        run: npm run typecheck
+
+      - name: Tests & Coverage (>= 95%)
+        working-directory: projects/landpages/${{ matrix.niche }}
+        run: npm run test:coverage
+
+      - name: Control Plane Code Gate (c1, v1, f1, f2, v2)
+        run: >
+          python3 control-plane/validators/run_preprod_gates.py
+          --agents-dir .agents
+          --code-dir projects/landpages/${{ matrix.niche }}
+
+      - name: Niche Eval Suite Gate (e1..e4) when present
+        run: |
+          if [ -d "evals/landpages/${{ matrix.niche }}" ]; then
+            python3 control-plane/validators/check_eval_datasets.py --evals-dir "evals/landpages/${{ matrix.niche }}"
+          else
+            echo "evals/landpages/${{ matrix.niche }} pendente de T-10"
+          fi
+

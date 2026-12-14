@@ -6,7 +6,8 @@
         "attached_skills": [
           ".agents/skills/desenvolvimento/ms-security-gateways/SKILL.md",
           ".agents/skills/desenvolvimento/ms-scale-ops-finops/SKILL.md",
-          ".agents/skills/desenvolvimento/ms-architecture-archetypes/SKILL.md"
+          ".agents/skills/desenvolvimento/ms-architecture-archetypes/SKILL.md",
+          ".agents/skills/2pitch-mvp/SKILL.md"
         ],
         "governance": {
           "rbac": {
@@ -29,6 +30,11 @@
               ".agents/stack/**",
               ".agents/rules/**",
               ".agents/workflows/**",
+              ".agents/squads/**",
+              ".agents/plugins/**",
+              ".agents/graphs/**",
+              ".agents/telemetry/**",
+              "evals/**",
               "knowledge/architecture/**",
               "knowledge/patterns/**",
               "knowledge/documents/TASK-PR/**"

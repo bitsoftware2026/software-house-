@@ -1,0 +1,83 @@
+squad_metadata:
+  id: "produto"
+  domain: "produto"
+  version: "1.0"
+  coordinator_agent: "@judith"
+  escalation_agent: "@rick"
+
+routing_and_triggers:
+  intents:
+    - "criar novo projeto ou micro-saas do zero ao mvp"
+    - "estruturar pitch, prd, growth, epicos, backlog e bdd"
+    - "definir arquitetura adr, sdd e stack binding"
+    - "planejar evolucao delta ou nova feature em projeto existente"
+  deterministic_triggers:
+    - "workflow:novo-projeto:phase_0"
+    - "workflow:novo-projeto:phase_1"
+    - "workflow:novo-projeto:phase_2"
+    - "workflow:novo-projeto:phase_3"
+    - "workflow:novo-projeto:phase_4"
+    - "workflow:nova-feature:step_1"
+    - "workflow:nova-feature:step_2"
+    - "workflow:nova-feature:step_3"
+  complexity_scope: "complex"
+  min_routing_confidence: 0.85
+
+roster_and_rbac:
+  members:
+    - agent_ref: ".agents/agents/coordenador/morgan.json"
+      handle: "@morgan"
+      role: "product_manager_growth_strategist"
+      write_territory:
+        - "docs/PITCH.md"
+        - "docs/PRD.md"
+        - "docs/GROWTH.md"
+        - ".context.md"
+    - agent_ref: ".agents/agents/coordenador/rosita.json"
+      handle: "@rosita"
+      role: "product_owner_bdd"
+      write_territory:
+        - "docs/EPICO.md"
+        - "docs/BACKLOG.md"
+        - "docs/ACCEPTANCE-CRITERIA.md"
+        - ".context.md"
+    - agent_ref: ".agents/agents/coordenador/rick.json"
+      handle: "@rick"
+      role: "chief_architect_tech_lead"
+      write_territory:
+        - "docs/ADR.md"
+        - "docs/SDD.md"
+        - ".context.md"
+    - agent_ref: ".agents/agents/coordenador/judith.json"
+      handle: "@judith"
+      role: "router_quality_guardian"
+      write_territory:
+        - "docs/TASK-PR.md"
+        - "docs/QUALITY_REPORT.md"
+        - ".context.md"
+  shared_skills:
+    - ".agents/skills/1pitch-mvp/SKILL.md"
+    - ".agents/skills/2pitch-mvp/SKILL.md"
+    - ".agents/skills/desenvolvimento/ms-discovery-growth/SKILL.md"
+    - ".agents/skills/desenvolvimento/ms-architecture-archetypes/SKILL.md"
+    - ".agents/skills/desenvolvimento/ms-security-gateways/SKILL.md"
+    - ".agents/skills/desenvolvimento/ms-scale-ops-finops/SKILL.md"
+  cross_squad_handoff_contract: ".agents/workflows/schema-handoff.json"
+
+bound_plugins_and_graphs:
+  allowed_plugins:
+    - ".agents/plugins/software-factory/plugin.yaml"
+    - ".agents/plugins/quality-gate/plugin.yaml"
+  owned_graphs:
+    - ".agents/graphs/novo-projeto.graph.yaml"
+    - ".agents/graphs/nova-feature.graph.yaml"
+
+metrics_and_slos:
+  north_star_metric: "spec_to_pr_first_pass_approval_rate"
+  slos:
+    min_quality_score: 9.0
+    max_rework_rate_pct: 15
+    max_tokens_per_run: 150000
+    max_lead_time_minutes: 45
+  audit_cadence: "per_run"
+

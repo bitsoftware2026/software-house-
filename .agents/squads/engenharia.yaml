@@ -1,0 +1,76 @@
+squad_metadata:
+  id: "engenharia"
+  domain: "engenharia"
+  version: "1.0"
+  coordinator_agent: "@judith"
+  escalation_agent: "@rick"
+
+routing_and_triggers:
+  intents:
+    - "implementar frontend, backend, banco postgresql, redis e ci/cd"
+    - "executar manutencao, correcao de bug ou evolucao delta sem regressao"
+    - "rodar testes, cobertura minima 95% e auditoria owasp/rls"
+  deterministic_triggers:
+    - "workflow:novo-projeto:phase_5"
+    - "workflow:novo-projeto:phase_6"
+    - "workflow:nova-feature:step_4"
+    - "workflow:nova-feature:step_5"
+    - "git:pull_request:opened"
+  complexity_scope: "both"
+  min_routing_confidence: 0.85
+
+roster_and_rbac:
+  members:
+    - agent_ref: ".agents/agents/dev/carol.json"
+      handle: "@carol"
+      role: "frontend_developer"
+      write_territory:
+        - "frontend/**"
+        - "public/**"
+        - ".streamlit/**"
+        - ".context.md"
+    - agent_ref: ".agents/agents/dev/rj.json"
+      handle: "@rj"
+      role: "backend_developer"
+      write_territory:
+        - "backend/**"
+        - "prisma/**"
+        - "supabase/**"
+        - "tests/**"
+        - ".env.example"
+        - ".context.md"
+    - agent_ref: ".agents/agents/dev/daryl.json"
+      handle: "@daryl"
+      role: "devops_sre_secops"
+      write_territory:
+        - ".github/workflows/**"
+        - "Dockerfile"
+        - "docker-compose.yml"
+        - "docs/RUNBOOK.md"
+        - ".context.md"
+  shared_skills:
+    - ".agents/skills/dev/carol-pack/SKILL.md"
+    - ".agents/skills/dev/rj-pack/SKILL.md"
+    - ".agents/skills/dev/daryl-pack/SKILL.md"
+    - ".agents/skills/desenvolvimento/ms-security-gateways/SKILL.md"
+    - ".agents/skills/desenvolvimento/ms-scale-ops-finops/SKILL.md"
+  cross_squad_handoff_contract: ".agents/workflows/schema-handoff.json"
+
+bound_plugins_and_graphs:
+  allowed_plugins:
+    - ".agents/plugins/software-factory/plugin.yaml"
+    - ".agents/plugins/quality-gate/plugin.yaml"
+  owned_graphs:
+    - ".agents/graphs/novo-projeto.graph.yaml"
+    - ".agents/graphs/nova-feature.graph.yaml"
+
+metrics_and_slos:
+  north_star_metric: "pr_approved_first_pass_rate"
+  slos:
+    min_quality_score: 9.0
+    min_test_coverage_pct: 95
+    max_rework_rate_pct: 10
+    max_tokens_per_run: 180000
+    max_lead_time_minutes: 30
+  audit_cadence: "per_run"
+

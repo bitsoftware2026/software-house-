@@ -1,0 +1,60 @@
+plugin_metadata:
+  id: "software-factory"
+  tier: "complex"
+  category: "engineering"
+  owner_squad: "engenharia"
+  version: "1.0"
+
+capabilities_and_io:
+  actions:
+    - name: "generate_product_and_arch_specs"
+      mode: "cognitive"
+      idempotent: false
+      input_schema_ref: ".agents/workflows/schema-handoff.json"
+      output_schema_ref: ".agents/workflows/schema-handoff.json"
+    - name: "implement_isolated_territory"
+      mode: "cognitive"
+      idempotent: false
+      input_schema_ref: ".agents/workflows/schema-handoff.json"
+      output_schema_ref: ".agents/workflows/schema-handoff.json"
+    - name: "run_preprod_deterministic_gates"
+      mode: "deterministic"
+      idempotent: true
+      input_schema_ref: ".agents/workflows/schema-handoff.json"
+      output_schema_ref: ".agents/workflows/schema-handoff.json"
+
+execution_runtime:
+  adapter_type: "workflow_pack"
+  deterministic_scripts:
+    - id: "preprod_gates"
+      cmd: "python3 control-plane/validators/run_preprod_gates.py --agents-dir .agents --code-dir {project_dir}"
+      timeout_sec: 30
+    - id: "sast_semgrep"
+      cmd: "semgrep --error --config auto {project_dir}"
+      timeout_sec: 120
+  stack_ref: ".agents/stack/web/python.yaml"
+
+security_and_rbac:
+  allowed_squads:
+    - "produto"
+    - "engenharia"
+  secrets_env_keys:
+    - "DATABASE_URL"
+    - "REDIS_URL"
+    - "OPENROUTER_API_KEY"
+  data_classification: "internal"
+  tenant_isolation_required: true
+  strict_io_schema_required: true
+  irreversible_action_hitl: true
+  read_only: false
+
+telemetry_and_finops:
+  max_latency_ms: 120000
+  max_tokens_per_call: 45000
+  rate_limit_rpm: 30
+  emitted_metrics:
+    - "action_latency_ms"
+    - "test_coverage_pct"
+    - "sast_critical_count"
+    - "token_cost_usd"
+

@@ -1,0 +1,54 @@
+plugin_metadata:
+  id: "quality-gate"
+  tier: "simple"
+  category: "ops_finops"
+  owner_squad: "engenharia"
+  version: "1.0"
+
+capabilities_and_io:
+  actions:
+    - name: "validate_preprod_blockers"
+      mode: "deterministic"
+      idempotent: true
+      input_schema_ref: ".agents/workflows/schema-handoff.json"
+      output_schema_ref: ".agents/workflows/schema-handoff.json"
+    - name: "audit_quality_report"
+      mode: "cognitive"
+      idempotent: false
+      input_schema_ref: ".agents/workflows/schema-handoff.json"
+      output_schema_ref: ".agents/workflows/schema-handoff.json"
+
+execution_runtime:
+  adapter_type: "cli_script"
+  deterministic_scripts:
+    - id: "run_c1_v1_f1_f2_v2"
+      cmd: "python3 control-plane/validators/run_preprod_gates.py --agents-dir .agents"
+      timeout_sec: 20
+    - id: "run_eval_datasets_e1_e3"
+      cmd: "python3 control-plane/validators/check_eval_datasets.py --evals-dir evals/software-house"
+      timeout_sec: 20
+    - id: "run_validator_tests"
+      cmd: "python3 -m unittest control-plane/validators/test_validators.py"
+      timeout_sec: 20
+  stack_ref: ".agents/stack/web/python.yaml"
+
+security_and_rbac:
+  allowed_squads:
+    - "produto"
+    - "engenharia"
+  secrets_env_keys: []
+  data_classification: "internal"
+  tenant_isolation_required: true
+  strict_io_schema_required: true
+  irreversible_action_hitl: false
+  read_only: true
+
+telemetry_and_finops:
+  max_latency_ms: 20000
+  max_tokens_per_call: 15000
+  rate_limit_rpm: 60
+  emitted_metrics:
+    - "gate_pass_rate"
+    - "hard_blockers_failed_count"
+    - "action_latency_ms"
+

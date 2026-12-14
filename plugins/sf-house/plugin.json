@@ -1,0 +1,16 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "sf-house",
+  "displayName": "Software House Governanca",
+  "version": "1.0.0",
+  "description": "Governanca de engenharia, agentes RBAC, skills modulares e quality gates deterministas para entrega de software.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Software House SF"
+  },
+  "suggestedPrompts": [
+    "Inicie a Fase 0 (Discovery) de um novo projeto com @morgan",
+    "Audite a arquitetura e os bloqueadores c1/v1/f1/f2/v2 com @judith",
+    "Estruture o backlog e criterios Gherkin (BDD) com @rosita"
+  ]
+}

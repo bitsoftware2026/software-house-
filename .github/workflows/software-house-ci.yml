@@ -1,0 +1,176 @@
+name: Software House CI & Empirical Evals
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+      - "chore/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-gates:
+    name: Stage 1 — Deterministic Gates ($0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository (full history for v2 Git gate)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python test and validator dependencies
+        run: python3 -m pip install --no-cache-dir pytest pyyaml
+
+      - name: Run Control Plane test suite (pytest)
+        run: pytest -v control-plane/
+
+      - name: Run pre-production hard blockers (c1, v1, f1, f2, v2)
+        run: python3 control-plane/validators/run_preprod_gates.py --agents-dir .agents
+
+      - name: Validate Software House & Landpages Eval Suite (e1..e3)
+        run: |
+          python3 control-plane/validators/check_eval_datasets.py --evals-dir evals/software-house
+          for dir in evals/landpages/*/; do
+            echo "Validating ${dir}"
+            python3 control-plane/validators/check_eval_datasets.py --evals-dir "${dir}"
+          done
+
+      - name: Validate handoff document templates (ACID)
+        run: node knowledge/documents/validate-handoff.mjs --check-templates
+
+      - name: Verify native agents sync and self-contained plugin bundle
+        run: |
+          python3 control-plane/scripts/sync_agents_md.py --check
+          python3 control-plane/scripts/build_plugin.py --check
+          if command -v agy >/dev/null 2>&1; then
+            agy plugin validate --strict --json ./plugins/sf-house > plugin-validate.json
+            python3 - <<'PY'
+            import json
+            from pathlib import Path
+
+            report = json.loads(Path("plugin-validate.json").read_text(encoding="utf-8"))
+            findings = [
+                f for f in report.get("findings", [])
+                if isinstance(f, dict) and f.get("severity") in ("error", "warning")
+            ]
+            assert not findings, f"Plugin findings encontrados: {findings}"
+            comps = report.get("components", {})
+            assert comps.get("agents") == 12, f"Esperado 12 agents, obtido: {comps}"
+            assert comps.get("skills", 0) > 0, f"Esperado skills > 0, obtido: {comps}"
+            assert comps.get("rules", 0) >= 2, f"Esperado rules >= 2, obtido: {comps}"
+            assert comps.get("hooks", 0) >= 1, f"Esperado hooks >= 1, obtido: {comps}"
+            assert comps.get("mcpServers", 0) >= 1, f"Esperado mcpServers >= 1, obtido: {comps}"
+            print("agy plugin validate --strict OK:", comps)
+            PY
+          fi
+
+  empirical-evals:
+    name: Stage 2 — Empirical Evals (Antigravity SDK)
+    needs: deterministic-gates
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Skip notice when GEMINI_API_KEY secret is not configured
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        if: env.GEMINI_API_KEY == ''
+        run: echo "GEMINI_API_KEY ausente; Stage 2 (empirical-evals) ignorado sem erro."
+
+      - name: Install Antigravity Python SDK
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        if: env.GEMINI_API_KEY != ''
+        run: python3 -m pip install --no-cache-dir google-antigravity pyyaml
+
+      - name: Run empirical eval smoke via Antigravity Python SDK (no Docker userns sandbox)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        if: env.GEMINI_API_KEY != ''
+        run: |
+          python3 - <<'PY'
+          import asyncio
+          import json
+          from pathlib import Path
+          from google.antigravity import LocalAgentConfig
+
+          # Standard GitHub Actions Ubuntu/Docker runners restrict unprivileged user namespaces,
+          # so sandbox mode must remain disabled here (and if falling back to `agy -p`, omit
+          # `--sandbox`, use `--mode=accept-edits`, and set `"modelProvider": "gemini"` in
+          # `~/.gemini/antigravity-cli/settings.json`).
+          golden_path = Path("evals/software-house/golden_set.jsonl")
+          sample = [
+              json.loads(line)
+              for line in golden_path.read_text(encoding="utf-8").splitlines()
+              if line.strip()
+          ][:5]
+
+          async def run_smoke() -> None:
+              cfg = LocalAgentConfig()
+              if hasattr(cfg, "eval"):
+                  results = await cfg.eval(
+                      cases=[{"id": row["id"], "prompt": row["input"]} for row in sample]
+                  )
+                  Path("empirical-eval-report.json").write_text(
+                      json.dumps(results, indent=2, ensure_ascii=False, default=str),
+                      encoding="utf-8",
+                  )
+              else:
+                  from google.antigravity import Agent
+
+                  outputs = []
+                  async with Agent(cfg) as agent:
+                      for row in sample:
+                          resp = await agent.chat(row["input"])
+                          chunks = [tok async for tok in resp]
+                          outputs.append(
+                              {
+                                  "id": row["id"],
+                                  "expected_agent": row["expected_agent"],
+                                  "output_preview": "".join(chunks)[:400],
+                              }
+                          )
+                  Path("empirical-eval-report.json").write_text(
+                      json.dumps(outputs, indent=2, ensure_ascii=False),
+                      encoding="utf-8",
+                  )
+
+          asyncio.run(run_smoke())
+          print("Empirical eval smoke completed: empirical-eval-report.json")
+          PY
+
+      - name: Upload empirical eval report
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        if: env.GEMINI_API_KEY != '' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: empirical-eval-report
+          path: empirical-eval-report.json
+          if-no-files-found: ignore

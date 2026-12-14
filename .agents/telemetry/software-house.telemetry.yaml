@@ -1,0 +1,81 @@
+telemetry_metadata:
+  id: "software-house-genai-telemetry"
+  maturity_stage: "v1_manual_review"
+  owner_squad: "engenharia"
+  pattern_ref: "knowledge/patterns/PAT-010-genai-telemetry-eval-suite.md"
+  version: "1.0"
+
+model_params:
+  temperature: 0.2
+  top_p: 0.9
+
+hard_blockers_v1:
+  c1_strict_schema_validation:
+    enabled: true
+    validator: "pydantic_forbid"
+    parse_retry_max: 2
+    deterministic_fallback: "emit_needs_refinement_payload"
+  v1_model_version_pinning:
+    allow_floating_aliases: false
+    pinned_llm_snapshot: "gemini-2.5-pro-001"
+    pinned_embedding_snapshot: "text-embedding-004"
+    vector_index_version: "pgvector_v1_768d"
+  f1_execution_limits:
+    max_steps: 12
+    tool_timeout_sec: 30
+    max_tokens_per_session: 120000
+    max_cost_usd_per_session: 2.00
+  f2_database_isolation:
+    enforce_postgres_rls: true
+    require_tenant_id_in_vector_query: true
+    prompt_based_isolation_forbidden: true
+
+trace_and_pii_contract:
+  propagate_trace_id_header: "X-Trace-Id"
+  stage_latencies_ms:
+    - "ttft"
+    - "vector_search"
+    - "tool_execution"
+    - "total_p95"
+  pii_scrubber_before_sink:
+    enabled: true
+    redact_patterns:
+      - "cpf"
+      - "email"
+      - "api_key"
+      - "bearer_token"
+      - "credit_card"
+  error_taxonomy:
+    - "provider_timeout"
+    - "rate_limit_429"
+    - "schema_error"
+    - "tool_failure"
+    - "guardrail_triggered"
+  sink: "control-plane/audit/traces.jsonl"
+
+evals_and_rollback:
+  golden_dataset_ref: "evals/software-house/golden_set.jsonl"
+  separate_retrieval_or_tool_eval: true
+  adversarial_smoke_test_ref: "evals/software-house/adversarial_smoke.jsonl"
+  ci_regression_gate: true
+  hitl_required_actions:
+    - "payment"
+    - "delete_data"
+    - "prod_deploy"
+    - "external_broadcast"
+  provider_fallback_mode: "graceful_degradation"
+  rollback_mechanism: "git_tag_or_feature_flag_lt_5min"
+
+review_cadence:
+  v1_weekly_manual_trace_review:
+    enabled: true
+    traces_per_week: 30
+    owner_roles:
+      - "@judith"
+      - "@rick"
+      - "@morgan"
+  v2_advanced_automation:
+    llm_as_a_judge: false
+    embedding_drift_dashboard: false
+    dynamic_multi_provider_router: false
+

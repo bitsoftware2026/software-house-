@@ -7,7 +7,7 @@ Esta pasta contém a base de conhecimento centralizada do squad para padrões de
 ```
 knowledge/
 ├── documents/                 ← Casos de referência, PRDs e especificações funcionais
-├── patterns/                  ← Patterns operacionais e checklists pré-produção (PAT-001..009)
+├── patterns/                  ← Patterns operacionais e checklists pré-produção (PAT-001..010)
 ├── style-guide/               ← 80+ Guias de Design System & Tokens (consumidos sob demanda 1 por projeto pela @carol)
 └── architecture/              ← Architecture Decision Records (ADRs)
     ├── ADR-002..004-*.md      ← Decisões Globais (valem para todos os projetos; incl. PostgreSQL + Redis)
@@ -35,6 +35,7 @@ knowledge/
    - [`PAT-007`](file:///home/rai-moratto/Documents/projetos/software-house/software-house/knowledge/patterns/PAT-007-observabilidade-slos-e-alertas.md) — Observabilidade Padronizada, SLOs & Alertas (*Zero-Blindspot*)
    - [`PAT-008`](file:///home/rai-moratto/Documents/projetos/software-house/software-house/knowledge/patterns/PAT-008-ci-cd-golden-pipeline-e-rollback.md) — Infraestrutura Efêmera, CI/CD & Rollback em Massa (*Golden Pipeline*)
    - [`PAT-009`](file:///home/rai-moratto/Documents/projetos/software-house/software-house/knowledge/patterns/PAT-009-retencao-onboarding-e-lifecycle.md) — Motor de Retenção, Onboarding *Time-to-Value* & Lifecycle
+   - [`PAT-010`](file:///home/rai-moratto/Documents/projetos/software-house/software-house/knowledge/patterns/PAT-010-genai-telemetry-eval-suite.md) — GenAI Telemetry, Eval Suite (`e1..e4`) & Bloqueadores Pré-Produção (`c1`, `v1`, `f1`, `f2`)
 2. Garantir que nenhuma credencial `.env` ou artefato de build seja versionado no Git (`git rm --cached .env` e `.gitignore` estrito).
 3. Validar que os workflows do GitHub Actions (`.github/workflows/ci-cd.yml`) executam a suíte completa de testes (`npm run test:all`) e não mascaram falhas.
 

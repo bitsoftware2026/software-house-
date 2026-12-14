@@ -1,0 +1,183 @@
+graph_metadata:
+  id: "nova-feature-delta-v1"
+  tier: "complex"
+  owner_squad: "produto"
+  entry_trigger: "workflow:nova-feature"
+  version: "1.0"
+
+state_and_contracts:
+  context_file: ".context.md"
+  handoff_schema: ".agents/workflows/schema-handoff.json"
+  telemetry_ref: ".agents/telemetry/software-house.telemetry.yaml"
+  pinned_model_snapshot: "gemini-2.5-pro-001"
+  global_budget:
+    max_steps: 9
+    max_tokens: 160000
+    max_cost_usd: 2.00
+    max_duration_sec: 1200
+    max_retries_per_node: 2
+
+nodes:
+  - id: "step_1_delta_product_bdd"
+    type: "cognitive"
+    squad: "produto"
+    agent: "@rosita"
+    plugin_ref: ".agents/plugins/software-factory/plugin.yaml"
+    input_contract: ".agents/workflows/schema-handoff.json"
+    output_contract: ".agents/workflows/schema-handoff.json"
+    model_params:
+      temperature: 0.2
+      top_p: 0.9
+    node_budget:
+      max_tokens: 25000
+      timeout_sec: 120
+    checklist_gates:
+      - id: "schema_and_version_check"
+        verifier: "script"
+        cmd: "python3 control-plane/validators/run_preprod_gates.py --agents-dir .agents --gates c1,v1,v2"
+    on_pass: "step_2_delta_architecture"
+    on_fail: "retry_or_escalate"
+
+  - id: "step_2_delta_architecture"
+    type: "cognitive"
+    squad: "produto"
+    agent: "@rick"
+    plugin_ref: ".agents/plugins/software-factory/plugin.yaml"
+    input_contract: ".agents/workflows/schema-handoff.json"
+    output_contract: ".agents/workflows/schema-handoff.json"
+    model_params:
+      temperature: 0.1
+      top_p: 0.9
+    node_budget:
+      max_tokens: 30000
+      timeout_sec: 180
+    checklist_gates:
+      - id: "blockers_c1_v1_f1_f2"
+        verifier: "script"
+        cmd: "python3 control-plane/validators/run_preprod_gates.py --agents-dir .agents --gates c1,v1,f1,f2"
+    on_pass: "step_3_delta_routing"
+    on_fail: "retry_or_escalate"
+
+  - id: "step_3_delta_routing"
+    type: "cognitive"
+    squad: "produto"
+    agent: "@judith"
+    plugin_ref: ".agents/plugins/software-factory/plugin.yaml"
+    input_contract: ".agents/workflows/schema-handoff.json"
+    output_contract: ".agents/workflows/schema-handoff.json"
+    model_params:
+      temperature: 0.1
+      top_p: 0.9
+    node_budget:
+      max_tokens: 20000
+      timeout_sec: 90
+    checklist_gates:
+      - id: "f1_budget_check"
+        verifier: "script"
+        cmd: "python3 control-plane/validators/check_f1_limits.py --agents-dir .agents"
+    on_pass: "step_4_delta_execution_regression"
+    on_fail: "retry_or_escalate"
+
+  - id: "step_4_delta_execution_regression"
+    type: "parallel_group"
+    squad: "engenharia"
+    plugin_ref: ".agents/plugins/software-factory/plugin.yaml"
+    members:
+      - agent: "@carol"
+        territory: "frontend/**"
+      - agent: "@rj"
+        territory: "backend/**"
+      - agent: "@daryl"
+        territory: ".github/workflows/**"
+    checklist_gates:
+      - id: "delta_coverage_min_95"
+        verifier: "metric_threshold"
+        metric: "test_coverage_pct"
+        operator: ">="
+        value: 95
+      - id: "zero_regression_tests_failed"
+        verifier: "metric_threshold"
+        metric: "regression_failures_count"
+        operator: "=="
+        value: 0
+    on_pass: "step_5_deterministic_gate"
+    on_fail: "retry_or_escalate"
+
+  - id: "step_5_deterministic_gate"
+    type: "deterministic"
+    squad: "engenharia"
+    plugin_ref: ".agents/plugins/quality-gate/plugin.yaml"
+    script_cmd: "python3 control-plane/validators/run_preprod_gates.py --agents-dir .agents --code-dir {project_dir}"
+    checklist_gates:
+      - id: "eval_suite_integrity_e1_e3"
+        verifier: "script"
+        cmd: "python3 control-plane/validators/check_eval_datasets.py --evals-dir evals/software-house"
+      - id: "zero_hard_blockers"
+        verifier: "metric_threshold"
+        metric: "hard_blockers_failed_count"
+        operator: "=="
+        value: 0
+      - id: "zero_breaking_changes"
+        verifier: "metric_threshold"
+        metric: "breaking_contract_changes_count"
+        operator: "=="
+        value: 0
+    on_pass: "step_5_quality_report_delta"
+    on_fail: "step_4_delta_execution_regression"
+
+  - id: "step_5_quality_report_delta"
+    type: "cognitive"
+    squad: "produto"
+    agent: "@judith"
+    plugin_ref: ".agents/plugins/quality-gate/plugin.yaml"
+    input_contract: ".agents/workflows/schema-handoff.json"
+    output_contract: ".agents/workflows/schema-handoff.json"
+    model_params:
+      temperature: 0.0
+      top_p: 0.9
+    node_budget:
+      max_tokens: 20000
+      timeout_sec: 120
+    checklist_gates:
+      - id: "delta_quality_score_min"
+        verifier: "metric_threshold"
+        metric: "quality_score"
+        operator: ">="
+        value: 9.0
+    on_pass: "step_5_release_hitl"
+    on_fail: "step_4_delta_execution_regression"
+
+  - id: "step_5_release_hitl"
+    type: "human_approval"
+    squad: "engenharia"
+    plugin_ref: ".agents/plugins/software-factory/plugin.yaml"
+    on_pass: "END_APPROVED"
+    on_fail: "END_REJECTED"
+
+transitions_and_escalation:
+  start_node: "step_1_delta_product_bdd"
+  terminal_states:
+    - "END_APPROVED"
+    - "END_REJECTED"
+    - "END_ESCALATED"
+  circuit_breaker:
+    max_consecutive_failures: 3
+    escalate_to: "@rick"
+    rollback_cmd: "git status --short"
+
+audit_and_telemetry:
+  audit_log_sink: "control-plane/audit/audit_log.jsonl"
+  required_fields:
+    - "run_id"
+    - "trace_id"
+    - "graph_id"
+    - "node_id"
+    - "squad"
+    - "agent"
+    - "tokens_used"
+    - "latency_ms"
+    - "checklist_results"
+    - "metrics_snapshot"
+    - "decision"
+  export_for_learning: true
+

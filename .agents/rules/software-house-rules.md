@@ -1,8 +1,13 @@
+---
+trigger: always_on
+description: Regras globais de governança da Software House, fronteiras RBAC de .agents/, Stack Binding e gates de segurança/telemetria (ADR-003, ADR-004, PAT-010).
+---
+
 # Software House Rules — Governança Global, Atuação de `.agents/` e Stack Binding
 
 - **Autores:** `@rick` (Chief Architect) & `@judith` (Quality Guardian)
 - **Escopo:** Todos os projetos sob `projects/` e toda a governança em `.agents/`
-- **Complementa:** `.agents/rules/.claude-rules.json` e `.agents/GEMINI.md`
+- **Complementa:** `.agents/rules/.claude-rules.json`, `GEMINI.md` e `knowledge/MASTER_CONTRACT.md`
 
 ---
 
@@ -11,7 +16,8 @@
 | Diretório | Papel no Ecossistema | Quem Pode Editar (RBAC) |
 |---|---|---|
 | `.agents/` *(raiz)* | **Cérebro Global:** contratos de agentes, skills, stacks, rules e workflows compartilhados por todos os projetos. | Apenas mudanças explícitas de governança (`@marco`, `@rick`, `@judith`). **Nunca** alterado durante sprint de um projeto específico. |
-| `knowledge/` *(raiz)* | **Memória Arquitetural:** ADRs globais (`ADR-002..004`), Arquétipos (`CAP-01..10`), 13 Verticais (`VERT-*`) e Patterns (`PAT-001..009`). | Atualizado apenas quando uma decisão vira padrão global da Software House. |
+| `knowledge/` *(raiz)* | **Memória Arquitetural:** ADRs globais (`ADR-002..004`), Arquétipos (`CAP-01..10`), 13 Verticais (`VERT-*`) e Patterns (`PAT-001..010`). | Atualizado apenas quando uma decisão vira padrão global da Software House. |
+| `evals/` & `control-plane/` | **Eval Suite & Control Plane Determinístico:** Golden Datasets (`e1..e4`) e validadores dos bloqueadores (`c1`, `v1`, `f1`, `f2`, `v2`). | Governado por `@judith`, `@rick` e `@marco` (execução automática no CI/CD). |
 | `projects/landpage/{vertical}/` | **Fábrica de Smoke Tests:** LPs zero-backend para validar demanda (Core + Order Bump + Upsell). | `@morgan`, `@rosita`, `@carol`, `@judith`. |
 | `projects/{micro-servico}/` | **Território Isolado de Execução:** cada projeto possui seus próprios `docs/`, `frontend/`, `backend/`, `tests/` e `.context.md`. | Devs e coordenadores restritos aos seus caminhos RBAC dentro **apenas** daquele projeto. |
 
@@ -25,6 +31,7 @@
 4. **Zero Regressão em Projetos Existentes:** Atualizações com novas features jamais podem quebrar contratos públicos existentes, migrações de banco (usar *expand-and-contract* do `PAT-008`) ou testes anteriores.
 5. **Isolamento Multi-Tenant, Sessão Efêmera & Segurança (`ADR-003`):** Filtro `tenant_id` sempre extraído do JWT; zero `float` para dinheiro; **zero cookies de sessão com estado permanente**; zero secrets/JWT/PII em `localStorage`/`sessionStorage`/`IndexedDB`; `@st.cache_data` sempre escopado por `tenant_id`; gateway de pagamento sempre via `PaymentGatewayAdapter` server-side.
 6. **Backbone Distribuído Canônico (`ADR-004` — PostgreSQL + Redis):** Todo micro-serviço usa **PostgreSQL** (ACID, *Transactional Outbox*, `pgvector`, `PostGIS`, `tsvector`, particionamento) + **Redis** (cache `tenant:{tenant_id}:...` com TTL, rate limit distribuído, Pub/Sub, Streams, filas BullMQ/ARQ + DLQ). É proibido introduzir brokers ou bancos extras (Kafka, RabbitMQ, Elasticsearch, MongoDB) no MVP sem ADR explícito comprovando gargalo.
+7. **GenAI Telemetry, Bloqueadores Pré-Produção & Eval Suite (`PAT-010`):** Todo fluxo de IA/agentes exige os 4 bloqueadores absolutos validados por script (`run_preprod_gates.py`): **`c1`** (esquema rígido na entrada/saída), **`v1`** (*version pinning* sem `-latest`), **`f1`** (`max_steps`, timeout e teto de custo/tokens) e **`f2`** (isolamento no banco via PostgreSQL RLS + `tenant_id`, nunca no prompt), além de **`v2`** (versionamento no Git) e **Eval Suite (`e1..e4`)** via `check_eval_datasets.py`. Na v1, a melhoria contínua segue **`2pitch-mvp`** (`SDCA → Ishikawa → PDCA → 5W2H → CMMI`) com leitura semanal de **30 traces reais**; automações v2 (`llm_as_a_judge`, drift dashboard, roteamento multi-provedor) só são liberadas a partir de **CMMI Nível 4**.
 
 ---
 
