@@ -17,3 +17,7 @@ control-plane/audit/audit_log.jsonl
 control-plane/audit/traces.jsonl
 
 
+sf/
+software-house-/
+software-house/
+.agents/
